@@ -84,7 +84,7 @@
   // ---------- 3. Phân tích tên khách ----------
   // GIA ĐÌNH ("và gia đình", "& mx", "& family", "& bạn bè", "& ng dat"...)
   // → khách đi cùng người nhà: giữ nguyên tên hiển thị, xưng ngôi NHIEU.
-  // CẶP ĐÔI ("Anh A & Chị B") → xưng "vợ chồng em" / "chúng em".
+  // CẶP ĐÔI ("Anh A & Chị B") → xưng "chúng em".
   function parseGuestAppellation(rawName) {
     const clean = String(rawName || '').replace(/\s+/g, ' ').trim();
     if (!clean) return { ...DEFAULT_INFO };
@@ -133,7 +133,7 @@
         : (group === 'elder' || group === 'grand') ? 'chúng cháu'
           : 'chúng mình';
     } else if (coupleMatch) {
-      selfText = group === 'sibling' ? 'vợ chồng em'
+      selfText = group === 'sibling' ? 'chúng em'
         : (group === 'elder' || group === 'grand') ? 'chúng cháu'
           : 'chúng mình';
     } else {
@@ -145,7 +145,7 @@
     if (familyMatch) {
       displayText = clean;                       // "bác Tuấn và gia đình" giữ nguyên
     } else if (coupleMatch && group === 'sibling') {
-      displayText = `vợ chồng ${nameOnly}`;
+      displayText = `gia đình ${nameOnly}`;
     } else {
       displayText = clean;
     }
