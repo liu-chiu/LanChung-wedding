@@ -7,16 +7,16 @@
 // RÕ RÀNG (chọn đúng "anh" HOẶC "chị", không dùng "anh/chị"),
 // rồi đổi toàn bộ cách xưng hô trong trang cho phù hợp.
 //
-// Ví dụ:
+// Ví dụ (lời xưng LUÔN ở ngôi số nhiều — đại diện cho cả hai người):
 //   ?to=bác Tuấn và gia đình  → gọi "bác Tuấn", tự xưng "chúng cháu"
-//   ?to=Anh+Khánh             → gọi "anh Khánh", xưng "em" / "chúng em"
-//   ?to=Chị+Lan               → gọi "chị Lan",  xưng "em" / "chúng em"
+//   ?to=Anh+Khánh             → gọi "anh Khánh", tự xưng "chúng em"
+//   ?to=Chị+Lan               → gọi "chị Lan",  tự xưng "chúng em"
 //   ?to=Anh+Tuấn+&+Chị+Linh   → gọi "anh chị Tuấn & Chị Linh", xưng "vợ chồng em"
-//   ?to=Cô+Hương              → gọi "cô Hương", xưng "cháu" / "chúng cháu"
+//   ?to=Cô+Hương              → gọi "cô Hương", xưng "chúng cháu"
 //   ?to=Cô+Hương+&+gia+đình   → gọi "cô Hương và gia đình", xưng "chúng cháu"
-//   ?to=Bạn+Minh              → gọi "bạn Minh", xưng "mình" / "chúng mình"
+//   ?to=Bạn+Minh              → gọi "bạn Minh", xưng "chúng mình"
 //   ?to=Em+Nam                → gọi "em Nam", xưng "chúng mình"
-//   (không có danh xưng)      → gọi "Quý khách", xưng "bạn/chúng mình"
+//   (không có danh xưng)      → gọi "Quý khách", xưng "chúng mình"
 
 (function initAppellation() {
   const H = window.__weddingHelpers;
@@ -51,25 +51,27 @@
 
   // ---------- 2. Bản đồ danh xưng RÕ RÀNG ----------
   // address: cách GỌI khách (1 từ, rõ ràng). self: cách TỰ XƯNG của Lan & Chung.
+  // LƯU Ý: selfText luôn ở ngôi NHIEU (chúng em / chúng mình / chúng cháu)
+  // vì lời xưng đại diện cho CẢ HAI người — cô dâu và chú rể.
   const TITLES = {
-    anh:   { group: 'sibling', address: 'anh',   self: 'em' },
-    chi:   { group: 'sibling', address: 'chị',   self: 'em' },
+    anh:   { group: 'sibling', address: 'anh',   self: 'chúng em' },
+    chi:   { group: 'sibling', address: 'chị',   self: 'chúng em' },
     em:    { group: 'junior',  address: 'em',    self: 'chúng mình' },
-    ban:   { group: 'peer',    address: 'bạn',   self: 'mình' },
-    co:    { group: 'elder',   address: 'cô',    self: 'cháu' },
-    chu:   { group: 'elder',   address: 'chú',   self: 'cháu' },
-    cuu:   { group: 'elder',   address: 'cậu',   self: 'cháu' },
-    mong:  { group: 'elder',   address: 'mợ',    self: 'cháu' },
-    duong: { group: 'elder',   address: 'dượng', self: 'cháu' },
-    bac:   { group: 'grand',   address: 'bác',   self: 'cháu' },
-    cu:    { group: 'grand',   address: 'cụ',    self: 'cháu' },
-    ong:   { group: 'grand',   address: 'ông',   self: 'cháu' },
-    ba:    { group: 'grand',   address: 'bà',    self: 'cháu' }
+    ban:   { group: 'peer',    address: 'bạn',   self: 'chúng mình' },
+    co:    { group: 'elder',   address: 'cô',    self: 'chúng cháu' },
+    chu:   { group: 'elder',   address: 'chú',   self: 'chúng cháu' },
+    cuu:   { group: 'elder',   address: 'cậu',   self: 'chúng cháu' },
+    mong:  { group: 'elder',   address: 'mợ',    self: 'chúng cháu' },
+    duong: { group: 'elder',   address: 'dượng', self: 'chúng cháu' },
+    bac:   { group: 'grand',   address: 'bác',   self: 'chúng cháu' },
+    cu:    { group: 'grand',   address: 'cụ',    self: 'chúng cháu' },
+    ong:   { group: 'grand',   address: 'ông',   self: 'chúng cháu' },
+    ba:    { group: 'grand',   address: 'bà',    self: 'chúng cháu' }
   };
 
   const DEFAULT_INFO = {
     addressText: 'Quý khách',
-    selfText: 'bạn',
+    selfText: 'chúng mình',
     displayText: 'Quý khách',
     nameOnly: '',
     isCouple: false,
