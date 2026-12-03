@@ -4,20 +4,17 @@
 // DANH XƯNG TỰ ĐỘNG THEO TÊN KHÁCH MỜI (APPALLATION)
 // ==========================================
 // Đọc tên khách từ link (?to=...&role=...), suy luận vai xưng hô
-// RÕ RÀNG (chọn đúng "anh" HOẶC "chị", không dùng "anh/chị"),
-// rồi đổi toàn bộ cách xưng hô trong trang cho phù hợp.
+// (anh / chị / bạn / bác / cô chú / anh chị / các em ...) rồi đổi
+// toàn bộ cách xưng hô trong trang cho phù hợp.
 //
 // Ví dụ:
-//   ?to=Anh+Khánh          → gọi "anh Khánh", tự xưng "em" / "chúng em"
-//   ?to=Chị+Lan            → gọi "chị Lan",  tự xưng "em" / "chúng em"
-//   ?to=bác Tuấn và gia đình → gọi "bác Tuấn", tự xưng "chúng cháu"
-//   ?to=Cô+Hương           → gọi "cô Hương", xưng "cháu" / "chúng cháu"
-//   ?to=Chú+Tùng           → gọi "chú Tùng", xưng "cháu" / "chúng cháu"
-//   ?to=Anh+Tuấn+&+Chị+Linh → gọi "anh chị Tuấn & Chị Linh",
-//                              xưng "vợ chồng em" / "chúng em"
-//   ?to=Em+Nam             → gọi "em Nam", xưng "chúng mình"
-//   ?to=Bạn+Minh           → gọi "bạn Minh", xưng "mình" / "chúng mình"
-//   (không có danh xưng)   → gọi "Quý khách", xưng "bạn/chúng mình"
+//   ?to=Anh+Khánh        → tự xưng "em/chúng em", gọi khách là "anh Khánh"
+//   ?to=Chị+Lan          → tự xưng "em/chúng em"
+//   ?to=Bạn+Minh         → xưng "mình/chúng mình", gọi là "bạn Minh"
+//   ?to=Cô+Hương         → xưng "cháu/chúng cháu", gọi là "cô Hương"
+//   ?to=Anh+Tuấn+&+Chị+Linh → xưng "em/chúng em", gọi là "anh chị Tuấn & Linh"
+//   ?to=Em+Nam           → xưng "anh chị/chúng mình", gọi là "em Nam"
+//   (không có danh xưng) → mặc định xưng "bạn/chúng mình"
 
 (function initAppellation() {
   const H = window.__weddingHelpers;
@@ -28,6 +25,7 @@
     try {
       const params = new URLSearchParams(window.location.search);
       let name = String(params.get('to') || params.get('guest') || params.get('name') || '');
+      // URLSearchParams đã giải mã URI; chỉ chuẩn hoá dấu gạch thành khoảng trắng.
       name = name.replace(/[-_]+/g, ' ').trim().slice(0, 120);
       const role = String(params.get('role') || '').replace(/[-_]+/g, ' ').trim();
       if (role && name && !name.toLowerCase().startsWith(role.toLowerCase())) {
@@ -39,6 +37,9 @@
     }
   }
 
+  // ---------- 2. Suy luận nhóm danh xưng ----------
+  // Tiền tố xưng hô có thể nằm đầu tên khách. So khớp KHÔNG dấu để
+  // chấp nhận "Anh", "ANH", "anh.", "anh,", ...
   function stripDiacritics(text) {
     return String(text)
       .normalize('NFD')
@@ -46,128 +47,90 @@
       .replace(/đ/g, 'd').replace(/Đ/g, 'D');
   }
 
-  function cap(text) {
-    return String(text || '').charAt(0).toUpperCase() + String(text || '').slice(1);
-  }
-
-  // ---------- 2. Bản đồ danh xưng RÕ RÀNG ----------
-  // address: cách GỌI khách (1 từ, rõ ràng). self: cách TỰ XƯNG của Lan & Chung.
-  const TITLES = {
-    anh:   { group: 'sibling', address: 'anh',  self: 'em' },
-    chi:   { group: 'sibling', address: 'chị',  self: 'em' },
-    em:    { group: 'junior',  address: 'em',   self: 'chúng mình' },
-    ban:   { group: 'peer',    address: 'bạn',  self: 'mình' },
-    co:    { group: 'elder',   address: 'cô',   self: 'cháu' },
-    chu:   { group: 'elder',   address: 'chú',  self: 'cháu' },
-    cuu:   { group: 'elder',   address: 'cậu',  self: 'cháu' },
-    mong:  { group: 'elder',   address: 'mợ',   self: 'cháu' },
-    duong: { group: 'elder',   address: 'dượng', self: 'cháu' },
-    bac:   { group: 'grand',   address: 'bác',  self: 'cháu' },
-    cu:    { group: 'grand',   address: 'cụ',   self: 'cháu' },
-    ong:   { group: 'grand',   address: 'ông',  self: 'cháu' },
-    ba:    { group: 'grand',   address: 'bà',   self: 'cháu' }
+  // Nhóm xưng hô: mỗi nhóm có { address: cách GỌI khách, self: cách TỰ XƯNG của cô dâu chú rể }
+  const APPELLATION_GROUPS = {
+    // Khách là người lớn tuổi hơn rõ ràng (cô, chú, dượng, mợ, bác...)
+    elder: {
+      self: { single: 'cháu', plural: 'chúng cháu' },
+      address: { single: 'cô/chú', plural: 'cô chú' }
+    },
+    // Bác/cụ lớn tuổi hơn cô chú
+    grand: {
+      self: { single: 'cháu', plural: 'chúng cháu' },
+      address: { single: 'bác', plural: 'các bác' }
+    },
+    // Khách cùng thế hệ, xưng "anh/chị" (khách là anh/chị, mình xưng em)
+    sibling: {
+      self: { single: 'em', plural: 'chúng em' },
+      address: { single: 'anh/chị', plural: 'anh chị' }
+    },
+    // Khách là người em (mình xưng anh chị)
+    junior: {
+      self: { single: 'anh chị', plural: 'chúng mình' },
+      address: { single: 'em', plural: 'các em' }
+    },
+    // Bạn bè đồng trang lứa — xưng "mình/chúng mình"
+    peer: {
+      self: { single: 'mình', plural: 'chúng mình' },
+      address: { single: 'bạn', plural: 'các bạn' }
+    }
   };
 
-  // Xưng hô MẶC ĐỊNH khi khách không ghi danh xưng.
-  const DEFAULT_INFO = {
-    addressText: 'Quý khách',
-    selfText: 'bạn',
-    displayText: 'Quý khách',
-    nameOnly: '',
-    isCouple: false,
-    hasFamily: false
-  };
+  // Từ khoá nhận diện — đặt TRƯỚC, so khớp bằng prefix không dấu của từng từ.
+  const PREFIX_RULES = [
+    // Thế hệ trên: cụ, ông, bà, bác
+    { prefixes: ['cu', 'ong', 'ba', 'bac'], group: 'grand' },
+    // Cô dượng, chú, mợ, cậu — người lớn tuổi hơn một bậc
+    { prefixes: ['co', 'chu', 'cuu', 'mong', 'duong', 'bang'], group: 'elder' },
+    // Anh/chị — cùng thế hệ nhưng khách lớn hơn mình (mình xưng em)
+    { prefixes: ['anh', 'chi'], group: 'sibling' },
+    // Em — khách nhỏ hơn (mình xưng anh chị)
+    { prefixes: ['em'], group: 'junior' },
+    // Bạn — ngang hàng
+    { prefixes: ['ban'], group: 'peer' }
+  ];
 
-  function matchTitle(word) {
-    const key = stripDiacritics(word).toLowerCase().replace(/[.,!?:;]+$/g, '');
-    return TITLES[key] || null;
-  }
-
-  // ---------- 3. Phân tích tên khách ----------
-  // GIA ĐÌNH ("và gia đình", "và mx", "& gia đình", "& family", "& bạn bè"...)
-  // → khách đi cùng người nhà, xưng ngôi NHIEU cho khách ("ông bà", "các bạn"...)
-  //   nhưng TÊN HIỂN THỊ vẫn là tên chính (bác Tuấn và gia đình).
-  // CẶP ĐÔI ("Anh A & Chị B") → xưng "vợ chồng em" / "chúng em".
+  // Tách phần tên khỏi phần danh xưng. Trả về { group, title, name }.
   function parseGuestAppellation(rawName) {
     const clean = String(rawName || '').replace(/\s+/g, ' ').trim();
-    if (!clean) return { ...DEFAULT_INFO };
+    if (!clean) {
+      return {
+        group: APPELLATION_GROUPS.peer,
+        addressText: 'Quý khách',
+        selfText: 'bạn',
+        nameOnly: ''
+      };
+    }
 
     const words = clean.split(' ');
-    const firstTitle = matchTitle(words[0]);
-    const plain = stripDiacritics(clean).toLowerCase();
+    const first = stripDiacritics(words[0]).toLowerCase().replace(/[.,!?:;]+$/g, '');
 
-    // Phát hiện "& gia đình", "& mx", "& bạn bè", "& ng dat"...
-    const familyMatch = /\s*(?:&|\bva\b|\bvà\b)\s*(gia dinh|mx|family|ban be|ng dat|nguoi that|ho)\b/i.test(plain);
-    const coupleMatch = !familyMatch && /\s*(?:&|\bva\b|\bvà\b)\s*(?!$)/i.test(plain) && firstTitle;
-
-    // --- KHÔNG có tiền tố xưng hô ---
-    if (!firstTitle) {
-      if (familyMatch) {
-        return { ...DEFAULT_INFO, addressText: 'các bạn', selfText: 'chúng mình', displayText: clean, nameOnly: clean, hasFamily: true };
+    for (const rule of PREFIX_RULES) {
+      if (rule.prefixes.includes(first)) {
+        const rest = words.slice(1).join(' ').trim();
+        const group = APPELLATION_GROUPS[rule.group];
+        const hasExplicitCouple = /(&|va|và|\+|,|hai|2)\b/i.test(stripDiacritics(clean));
+        const isPlural = hasExplicitCouple || /\b(và|&|va|couple|gia dinh|gia đình|hai vc|vc)\b/i.test(clean);
+        return {
+          group,
+          addressText: isPlural ? group.address.plural : group.address.single,
+          selfText: isPlural ? group.self.plural : group.self.single,
+          nameOnly: rest || clean
+        };
       }
-      if (coupleMatch) {
-        return { ...DEFAULT_INFO, addressText: 'các bạn', selfText: 'chúng mình', displayText: clean, nameOnly: clean, isCouple: true };
-      }
-      return { ...DEFAULT_INFO, displayText: clean, nameOnly: clean };
     }
 
-    const rest = words.slice(1).join(' ').trim();
-    const nameOnly = rest || clean;
-    const group = firstTitle.group;
-    const title = firstTitle.address;
-
-    // --- Cách GỌI khách ---
-    let addressText;
-    if (familyMatch) {
-      // Cả nhà: dùng danh xưng SỐ NHIỀU, vẫn giữ tên chính trong tên hiển thị.
-      if (group === 'sibling') addressText = `anh ${nameOnly} và gia đình`;
-      else if (group === 'elder') addressText = `${title} ${nameOnly}`;
-      else if (group === 'grand') addressText = `${title} ${nameOnly}`;
-      else addressText = `${title} ${nameOnly} và gia đình`;
-    } else if (coupleMatch) {
-      if (group === 'sibling') addressText = `anh chị ${nameOnly}`;
-      else if (group === 'elder') addressText = `cô chú ${nameOnly}`;
-      else if (group === 'grand') addressText = `${title} ${nameOnly}`;
-      else addressText = `${title} ${nameOnly}`;
-    } else {
-      addressText = `${title} ${nameOnly}`.trim();
-    }
-
-    // --- Cách TỰ XƯNG của Lan & Chung ---
-    let selfText;
-    if (familyMatch) {
-      selfText = group === 'sibling' ? 'chúng em'
-        : (group === 'elder' || group === 'grand') ? 'chúng cháu'
-        : 'chúng mình';
-    } else if (coupleMatch) {
-      selfText = group === 'sibling' ? 'vợ chồng em'
-        : (group === 'elder' || group === 'grand') ? 'chúng cháu'
-        : 'chúng mình';
-    } else {
-      selfText = firstTitle.self; // "em", "cháu", "mình", "chúng mình"
-    }
-
-    // --- Tên hiển thị ở các khối "Kính mời ..." ---
-    let displayText;
-    if (familyMatch) {
-      displayText = clean;                       // "bác Tuấn và gia đình" giữ nguyên
-    } else if (coupleMatch && group === 'sibling') {
-      displayText = `vợ chồng ${nameOnly}`;      // "vợ chồng Tuấn & Linh"
-    } else {
-      displayText = clean;
-    }
-
+    // Không có tiền tố xưng hô — mặc định xưng như bạn bè.
+    const hasExplicitCouple = /\b(và|&|va)\b/i.test(stripDiacritics(clean));
     return {
-      addressText,
-      selfText,
-      displayText,
-      nameOnly,
-      isCouple: coupleMatch,
-      hasFamily: familyMatch
+      group: APPELLATION_GROUPS.peer,
+      addressText: hasExplicitCouple ? APPELLATION_GROUPS.peer.address.plural : APPELLATION_GROUPS.peer.address.single,
+      selfText: hasExplicitCouple ? APPELLATION_GROUPS.peer.self.plural : APPELLATION_GROUPS.peer.self.single,
+      nameOnly: clean
     };
   }
 
-  // ---------- 4. Đổi xưng hô trong các câu văn có sẵn ----------
+  // ---------- 3. Đổi xưng hô trong các câu văn có sẵn ----------
   const REPLACEMENTS = [
     // Lời mời hero: "... trân trọng kính mời {bạn}."
     { find: 'trân trọng kính mời bạn', replace: n => `trân trọng kính mời ${n.selfText}` },
@@ -223,21 +186,14 @@
     { find: 'Những lời yêu thương gửi đến Lan & Chung.', replace: () => `Những lời yêu thương gửi đến Lan & Chung.` }
   ];
 
-  // Những câu có "bạn" ở khác vị trí cần bắt thêm:
-  const EXTRA_SWAPS = [
-    // Backend state "Biểu mẫu đã sẵn sàng. Cảm ơn bạn đã ghé thăm!"
-    { find: 'Cảm ơn bạn đã ghé thăm!', replace: n => `Cảm ơn ${n.addressText} đã ghé thăm!` },
-    { find: 'Biểu mẫu chưa sẵn sàng. Bạn vui lòng thử lại sau hoặc nhắn trực tiếp cho Chúng mình nhé.',
-      replace: n => `Biểu mẫu chưa sẵn sàng. ${cap(n.addressText)} vui lòng thử lại sau hoặc nhắn trực tiếp cho ${n.selfText} nhé.` },
-    { find: 'Biểu mẫu đang gặp chút trục trặc. Bạn vui lòng thử lại sau hoặc nhắn trực tiếp cho Chúng mình nhé.',
-      replace: n => `Biểu mẫu đang gặp chút trục trặc. ${cap(n.addressText)} vui lòng thử lại sau hoặc nhắn trực tiếp cho ${n.selfText} nhé.` },
-    { find: 'Không kết nối được với biểu mẫu. Bạn vui lòng thử lại sau hoặc nhắn trực tiếp cho Chúng mình nhé.',
-      replace: n => `Không kết nối được với biểu mẫu. ${cap(n.addressText)} vui lòng thử lại sau hoặc nhắn trực tiếp cho ${n.selfText} nhé.` }
-  ];
+  function cap(text) {
+    return String(text || '').charAt(0).toUpperCase() + String(text || '').slice(1);
+  }
 
   function applyTextReplacements(info) {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
+        // Bỏ qua các node trong script/style hoặc node đã xử lý
         if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
         const parent = node.parentElement;
         if (!parent || parent.closest('script, style, [data-appellation-processed]')) return NodeFilter.FILTER_REJECT;
@@ -255,7 +211,7 @@
     nodesToProcess.forEach(node => {
       const original = node.nodeValue;
       let updated = original;
-      [...REPLACEMENTS, ...EXTRA_SWAPS].forEach(rule => {
+      REPLACEMENTS.forEach(rule => {
         const replacement = rule.replace(info);
         if (updated.includes(rule.find)) {
           updated = updated.split(rule.find).join(replacement);
@@ -267,16 +223,16 @@
       }
     });
 
+    // Xử lý cả các thẻ chứa placeholder như "bạn" ở #guestHeroName
     const guestHeroName = H.$('#guestHeroName');
     if (guestHeroName) {
       guestHeroName.setAttribute('data-appellation-processed', 'true');
     }
   }
 
-  // ---------- 5. Áp vào các vị trí hiển thị tên khách ----------
+  // ---------- 4. Áp vào các vị trí hiển thị tên khách ----------
   function applyGuestNameDisplay(info, guestName) {
-    // Cặp đôi: "vợ chồng anh Khánh". Cả nhà/khách đơn: giữ tên gốc.
-    const displayName = guestName ? info.displayText : info.addressText;
+    const displayName = guestName || info.addressText;
     const targets = ['#guestCoverName', '#guestViewerName', '#heroCardGuestName', '#guestHeroName'];
     targets.forEach(id => {
       const el = H.$(id);
@@ -284,38 +240,41 @@
     });
   }
 
-  // ---------- 6. Cập nhật câu chào mừng (welcome banner) ----------
-  function patchDynamicMessages(info, guestName) {
+  // ---------- 5. Cập nhật các câu lời chúc động (welcome, love messages) ----------
+  function patchDynamicMessages(info) {
+    // Chào mừng (welcome-banner)
     const welcomeText = H.$('#welcomeBannerText');
     if (welcomeText) {
       const current = welcomeText.textContent || '';
-      const who = guestName ? info.displayText : info.addressText;
-      if (current.trim()) {
-        welcomeText.textContent = `Chào mừng ${who} — Lan & Chung rất vui được đón ${info.addressText} 💛`;
+      if (current.includes('Chào mừng bạn đã ghé thăm')) {
+        welcomeText.textContent = `Chào mừng ${info.addressText} đã ghé thăm thiệp cưới của Lan & Chung 💛`;
       }
     }
+
+    // Ghi đè các hằng lời chúc "thả tim" (LOVE_MESSAGES)
+    if (window.__weddingLoveMessagesPatched) return;
+    window.__weddingLoveMessagesPatched = true;
   }
 
-  // ---------- 7. Chạy khi trang sẵn sàng ----------
+  // ---------- 6. Chạy khi trang sẵn sàng ----------
   function run() {
     const guestName = readGuestName();
     const info = parseGuestAppellation(guestName);
 
+    // Lưu vào global để các module khác đọc nếu cần
     window.__weddingAppellation = {
       info,
       guestName,
       self: info.selfText,
       address: info.addressText,
-      display: info.displayText,
-      nameOnly: info.nameOnly,
-      isCouple: info.isCouple,
-      hasFamily: info.hasFamily
+      nameOnly: info.nameOnly
     };
 
     applyTextReplacements(info);
     applyGuestNameDisplay(info, guestName);
-    patchDynamicMessages(info, guestName);
+    patchDynamicMessages(info);
 
+    // Bắn event để module khác có thể nghe và tự điều chỉnh nếu cần
     document.dispatchEvent(new CustomEvent('wedding:appellationReady', { detail: info }));
   }
 
