@@ -8,8 +8,8 @@
 // rồi đổi toàn bộ cách xưng hô trong trang cho phù hợp.
 //
 // Ví dụ:
-//   ?to=Anh+Khánh          → gọi "anh Khánh", tự xưng "em" / "chúng em"
-//   ?to=Chị+Lan            → gọi "chị Lan",  tự xưng "em" / "chúng em"
+//   ?to=Anh+Khánh          → gọi "anh Khánh", tự xưng "chúng em"
+//   ?to=Chị+Lan            → gọi "chị Lan",  tự xưng "chúng em"
 //   ?to=bác Tuấn và gia đình → gọi "bác Tuấn", tự xưng "chúng cháu"
 //   ?to=Cô+Hương           → gọi "cô Hương", xưng "cháu" / "chúng cháu"
 //   ?to=Chú+Tùng           → gọi "chú Tùng", xưng "cháu" / "chúng cháu"
@@ -53,7 +53,7 @@
   // ---------- 2. Bản đồ danh xưng RÕ RÀNG ----------
   // address: cách GỌI khách (1 từ, rõ ràng). self: cách TỰ XƯNG của Lan & Chung.
   const TITLES = {
-    anh: { group: 'sibling', address: 'anh', self: 'em' },
+    anh: { group: 'sibling', address: 'anh', self: 'chúng em' },
     chi: { group: 'sibling', address: 'chị', self: 'em' },
     em: { group: 'junior', address: 'em', self: 'chúng mình' },
     ban: { group: 'peer', address: 'bạn', self: 'mình' },
