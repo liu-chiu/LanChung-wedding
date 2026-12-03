@@ -214,8 +214,8 @@
       replace: n => `Cảm ơn ${n.addressText} đã dành một khoảnh khắc để mở thiệp và ở lại cùng ${n.selfText}. Giữa hàng triệu người, ${n.addressText} đã đến — và điều đó khiến ngày vui của Lan & Chung thêm trọn vẹn.`
     },
     {
-      find: 'Hẹn gặp bạn vào 12.12.2026 nhé. Cùng nâng ly, cùng cười, cùng lưu giữ một ngày thật đẹp.',
-      replace: n => `Hẹn gặp ${n.addressText} vào 12.12.2026 nhé. Cùng nâng ly, cùng cười, cùng lưu giữ một ngày thật đẹp.`
+      find: 'Cùng nâng ly, cùng cười, cùng lưu giữ một ngày thật đẹp.',
+      replace: n => `${n.addressText} ơi, cùng nâng ly, cùng cười, cùng lưu giữ một ngày thật đẹp.`
     },
     // Story câu tĩnh: "chúng mình đã chọn ở lại bên nhau."
     {
