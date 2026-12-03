@@ -39,6 +39,8 @@ let galleryIsVisible = false;
 let galleryIgnoreNextClick = false;
 let galleryLastActivePhotoIndex = null;
 let galleryTransitionVariant = 0;
+let galleryCurrentView = 'dome';
+let galleryRingWasInitialized = false;
 let galleryTransitionCleanup = null;
 let galleryTransitionSlide = null;
 const galleryTransitionNames = ['soft', 'lift', 'focus', 'film'];
@@ -174,9 +176,12 @@ function updateGalleryRingPresentation(dragOffset = 0) {
     const radians = angle * Math.PI / 180;
     const x = Math.sin(radians) * radius;
     const z = (Math.cos(radians) - 1) * radius;
+    // Hiệu ứng VÒM 3D: ảnh càng xa tâm càng được nâng cao dọc mặt cong vòm.
+    const domeHeight = Math.min(width * 0.42, 300);
+    const y = -(1 - Math.cos(radians * 1.35)) * domeHeight;
     const scale = distance < 0.5 ? 1 : Math.max(0.62, 1 - distance * 0.16);
 
-    slide.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(1)}px, 0, ${z.toFixed(1)}px) rotateY(${(-angle * 0.72).toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+    slide.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${(-angle * 0.72).toFixed(2)}deg) rotateX(${(-Math.sin(radians) * 4).toFixed(2)}deg) scale(${scale.toFixed(3)})`;
     slide.style.opacity = String(Math.max(0, 1 - distance * 0.28));
     slide.style.zIndex = String(100 - Math.round(distance * 10));
     slide.style.visibility = distance <= 1.6 ? 'visible' : 'hidden';
@@ -191,7 +196,8 @@ function updateGalleryPresentation() {
     updateGalleryRingPresentation(galleryRingDragOffset);
     return;
   }
-  if (galleryReducedMotion.matches) return;
+  if (galleryReducedMotion.matches || galleryTrack.classList.contains('is-grid')) return;
+  if (galleryTrack.classList.contains('is-film') && galleryReducedMotion.matches) return;
   const trackCenter = galleryTrack.scrollLeft + galleryTrack.clientWidth / 2;
 
   galleryVisualSlides.forEach(slide => {
@@ -244,6 +250,21 @@ function goToGallerySlide(index) {
       updateGalleryPresentation();
       updateGalleryCounter();
     });
+    return;
+  }
+  // Chế độ lưới / cuộn phim: không có vòng lặp clone nên tính index trực tiếp.
+  if (galleryTrack.classList.contains('is-grid') || galleryTrack.classList.contains('is-film')) {
+    const count = gallerySlides.length;
+    const targetIndex = ((Math.trunc(index) % count) + count) % count;
+    const slide = gallerySlides[targetIndex];
+    if (!slide) return;
+    const left = slide.offsetLeft - (galleryTrack.clientWidth - slide.offsetWidth) / 2;
+    galleryTrack.scrollTo({
+      left: Math.max(0, left),
+      behavior: galleryReducedMotion.matches ? 'auto' : 'smooth'
+    });
+    updateGalleryPresentation();
+    updateGalleryCounter();
     return;
   }
   const activeSlideIndex = getGalleryActiveSlideIndex();
@@ -352,14 +373,26 @@ window.__weddingLightbox.setLightboxPhotos(galleryPhotos);
 function initGallery() {
   if (!gallerySlider || !galleryTrack) return;
 
-  galleryTrack.classList.add('is-ring');
-  warmGalleryImages(galleryRingIndex);
+  initGalleryViewSwitch();
+  activateGalleryView('dome');
 
   galleryVisualSlides.forEach((slide, index) => {
     const photoIndex = toPhotoIndex(index);
     slide.dataset.galleryIndex = String(photoIndex);
     slide.setAttribute('aria-label', `Ảnh ${photoIndex + 1} trên ${galleryPhotos.length}: ${galleryPhotos[photoIndex].alt}`);
   });
+
+  // Đánh dấu slide đang active để CSS chạy hiệu ứng lơ lửng giữa không trung.
+  const syncFloatingState = () => {
+    galleryVisualSlides.forEach((slide, index) => {
+      slide.classList.toggle('is-floating', galleryTrack.classList.contains('is-ring') && index === galleryRingIndex);
+    });
+  };
+  const originalUpdateCounter = updateGalleryCounter;
+  updateGalleryCounter = function () {
+    originalUpdateCounter();
+    syncFloatingState();
+  };
 
   galleryTrack.addEventListener('click', event => {
     const button = event.target.closest('.photo');
@@ -536,6 +569,93 @@ function initGallery() {
   scheduleGalleryAutoplay();
 }
 
-window.__weddingGallery = { initGallery };
+// ==========================================================
+// CHUYỂN CHẾ ĐỘ XEM ALBUM: vòm 3D / lưới / cuộn phim
+// ==========================================================
+
+function applyGalleryInlineStyles(slide, { clear = false, transform = '', opacity = '', zIndex = '', visibility = '' } = {}) {
+  if (clear) {
+    slide.style.removeProperty('transform');
+    slide.style.removeProperty('opacity');
+    slide.style.removeProperty('z-index');
+    slide.style.removeProperty('visibility');
+    slide.removeAttribute('aria-hidden');
+    slide.tabIndex = 0;
+    return;
+  }
+  slide.style.transform = transform;
+  slide.style.opacity = opacity;
+  slide.style.zIndex = zIndex;
+  slide.style.visibility = visibility;
+}
+
+function resetGalleryToDefaultLayout() {
+  galleryVisualSlides.forEach(slide => {
+    slide.classList.remove('is-floating');
+    applyGalleryInlineStyles(slide, { clear: true });
+  });
+}
+
+function activateGalleryView(view) {
+  if (!galleryTrack || !galleryPhotos.length) return;
+  const previousView = galleryCurrentView;
+  galleryCurrentView = view;
+  galleryTrack.classList.remove('is-ring', 'is-grid', 'is-film');
+
+  if (view === 'dome') {
+    if (!galleryRingWasInitialized) {
+      galleryTrack.classList.add('is-ring');
+      galleryRingWasInitialized = true;
+      warmGalleryImages(galleryRingIndex);
+    } else {
+      galleryTrack.classList.add('is-ring');
+    }
+    galleryVisualSlides.forEach(slide => slide.classList.remove('is-clone'));
+    galleryVisualSlides = gallerySlides;
+    updateGalleryPresentation();
+    updateGalleryCounter();
+  } else if (view === 'grid') {
+    resetGalleryToDefaultLayout();
+    galleryVisualSlides = gallerySlides;
+    galleryTrack.classList.add('is-grid');
+    stopGalleryAutoplay();
+    galleryVisualSlides.forEach(slide => slide.classList.remove('is-clone'));
+  } else if (view === 'film') {
+    resetGalleryToDefaultLayout();
+    galleryVisualSlides = gallerySlides;
+    galleryTrack.classList.add('is-film');
+    stopGalleryAutoplay();
+    galleryVisualSlides.forEach(slide => slide.classList.remove('is-clone'));
+    // Đặt ảnh đầu tiên vào giữa khi bật chế độ cuộn phim.
+    requestAnimationFrame(() => {
+      const first = galleryVisualSlides[0];
+      if (!first) return;
+      galleryTrack.scrollLeft = Math.max(0, first.offsetLeft - (galleryTrack.clientWidth - first.offsetWidth) / 2);
+      updateGalleryPresentation();
+      updateGalleryCounter();
+    });
+  }
+
+  // Đồng bộ trạng thái nút chuyển chế độ.
+  $$('.gallery-view-btn').forEach(btn => {
+    const isActive = btn.dataset.view === view;
+    btn.classList.toggle('is-active', isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
+  });
+  void previousView;
+}
+
+function initGalleryViewSwitch() {
+  $$('.gallery-view-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const view = btn.dataset.view;
+      if (!view || view === galleryCurrentView) return;
+      activateGalleryView(view);
+      scheduleGalleryAutoplay();
+    });
+  });
+}
+
+window.__weddingGallery = { initGallery, activateGalleryView };
 
 initGallery();

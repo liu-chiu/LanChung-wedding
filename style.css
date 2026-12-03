@@ -2593,6 +2593,138 @@ nav a:hover {
   margin-top: 3rem;
 }
 
+/* Công tắc chuyển chế độ xem album: vòm 3D / lưới / cuộn phim */
+.gallery-view-switch {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.gallery-view-btn {
+  appearance: none;
+  border: 1px solid rgba(170, 141, 98, 0.4);
+  background: rgba(255, 255, 255, 0.6);
+  color: #43362a;
+  font: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 240ms ease, color 240ms ease, box-shadow 240ms ease, transform 240ms ease;
+}
+
+.gallery-view-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(67, 53, 38, 0.12);
+}
+
+.gallery-view-btn.is-active {
+  background: #43362a;
+  color: #fff7da;
+  border-color: #43362a;
+  box-shadow: 0 8px 20px rgba(67, 53, 38, 0.22);
+}
+
+/* ============ CHẾ ĐỘ LƯỚI (grid) ============ */
+.photos.is-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: clamp(0.6rem, 1.4vw, 1rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  max-height: min(78vh, 720px);
+  padding: 0.5rem;
+  scroll-snap-type: none;
+  touch-action: pan-y;
+  perspective: none;
+}
+
+.photos.is-grid .photo {
+  width: 100%;
+  flex: none;
+  transform: none;
+  opacity: 1;
+  scroll-snap-align: none;
+}
+
+.photos.is-grid .photo img {
+  height: clamp(140px, 20vw, 220px);
+}
+
+/* Hiệu ứng hover nổi khung trong lưới */
+.photos.is-grid .photo:hover {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 14px 34px rgba(41, 39, 35, 0.2);
+}
+
+/* ============ CHẾ ĐỘ CUỘN PHIM (film) ============ */
+.photos.is-film {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2.2rem 0 2.6rem;
+  scroll-snap-type: x mandatory;
+  perspective: 1200px;
+  perspective-origin: 50% 50%;
+}
+
+.photos.is-film .photo {
+  flex: 0 0 clamp(220px, 30vw, 340px);
+  width: clamp(220px, 30vw, 340px);
+  transform: none;
+  opacity: 1;
+  scroll-snap-align: center;
+  transition: transform 480ms cubic-bezier(0.22, 0.72, 0.2, 1), box-shadow 300ms ease;
+  will-change: transform;
+}
+
+.photos.is-film .photo img {
+  height: clamp(180px, 24vw, 260px);
+  transform: none;
+}
+
+/* Khung sprocket (lỗ phim) ở mép trên + dưới từng ô */
+.photos.is-film .photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  border: 0;
+  background:
+    linear-gradient(rgba(20, 18, 16, 0.88), rgba(20, 18, 16, 0.88)) top / 100% 14px no-repeat,
+    linear-gradient(rgba(20, 18, 16, 0.88), rgba(20, 18, 16, 0.88)) bottom / 100% 14px no-repeat;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 1;
+  transition: none;
+  animation: none;
+}
+
+.photos.is-film .photo img {
+  padding-top: 14px;
+  padding-bottom: 14px;
+  box-sizing: border-box;
+}
+
+/* Slide active trong film được nâng lên + nghiêng nhẹ như khung phim chính */
+.photos.is-film .photo.is-active {
+  transform: translateY(-10px) scale(1.06) rotateX(2deg);
+  box-shadow: 0 20px 44px rgba(41, 39, 35, 0.24), 0 0 0 2px rgba(255, 247, 218, 0.55);
+  z-index: 3;
+}
+
+.photos.is-film .photo:not(.is-active) {
+  opacity: 0.72;
+}
+
+.photos.is-film .photo-caption {
+  z-index: 3;
+}
+
 .photos {
   position: relative;
   display: flex;
@@ -2651,6 +2783,48 @@ nav a:hover {
 
 .photos.is-ring.is-dragging .photo {
   transition: none;
+}
+
+/* Thiệp 3D lơ lửng giữa không trung: bồng bềnh lên xuống + đổ bóng mềm */
+.photos.is-ring .photo.is-floating {
+  animation: galleryFloat 4.5s ease-in-out infinite;
+  box-shadow:
+    0 26px 60px rgba(41, 39, 35, 0.28),
+    0 10px 28px rgba(41, 39, 35, 0.16),
+    0 0 0 1px rgba(170, 141, 98, 0.4);
+}
+
+.photos.is-ring .photo.is-floating::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -26%;
+  height: 30%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(41, 39, 35, 0.32) 0%, rgba(41, 39, 35, 0.12) 45%, transparent 72%);
+  transform: translateZ(-120px) scaleX(1);
+  animation: galleryFloatShadow 4.5s ease-in-out infinite;
+  pointer-events: none;
+  filter: blur(6px);
+}
+
+.photos.is-ring.is-dragging .photo.is-floating {
+  animation: none;
+}
+
+.photos.is-ring.is-dragging .photo.is-floating::after {
+  animation: none;
+}
+
+@keyframes galleryFloat {
+  0%, 100% { margin-top: 0; }
+  50% { margin-top: -16px; }
+}
+
+@keyframes galleryFloatShadow {
+  0%, 100% { opacity: 0.9; transform: translateZ(-120px) scaleX(1); }
+  50% { opacity: 0.55; transform: translateZ(-120px) scaleX(0.86); }
 }
 
 .photos.is-dragging {
@@ -5399,6 +5573,11 @@ html:not(.js-loaded) .reveal {
   .photos.is-ring .photo { width: 78vw; }
   .photos.is-ring .photo img { height: clamp(320px, 52svh, 460px); }
 
+  .photos.is-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); max-height: 70vh; }
+  .photos.is-grid .photo img { height: clamp(110px, 26vw, 160px); }
+  .photos.is-film .photo { flex-basis: 74vw; width: 74vw; }
+  .photos.is-film .photo img { height: clamp(200px, 40vw, 280px); }
+
   .count { padding-inline: 0.55rem; }
   .count h2 { font-size: 2.4rem; }
   .count-grid b { font-size: clamp(2.1rem, 12vw, 3rem); }
@@ -5485,6 +5664,12 @@ html:not(.js-loaded) .reveal {
   }
   .photos.is-ring .photo {
     transition: none;
+  }
+  .photos.is-ring .photo.is-floating {
+    animation: none;
+  }
+  .photos.is-ring .photo.is-floating::after {
+    display: none;
   }
   .photo::after {
     animation: none;
