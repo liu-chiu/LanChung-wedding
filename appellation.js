@@ -11,7 +11,7 @@
 //   ?to=bác Tuấn và gia đình  → gọi "bác Tuấn", tự xưng "chúng cháu"
 //   ?to=Anh+Khánh             → gọi "anh Khánh", tự xưng "chúng em"
 //   ?to=Chị+Lan               → gọi "chị Lan",  tự xưng "chúng em"
-//   ?to=Anh+Tuấn+&+Chị+Linh   → gọi "anh chị Tuấn & Chị Linh", xưng "vợ chồng em"
+//   ?to=Anh+Tuấn+&+Chị+Linh   → gọi "anh chị Tuấn & Chị Linh", xưng "chúng em"
 //   ?to=Cô+Hương              → gọi "cô Hương", xưng "chúng cháu"
 //   ?to=Cô+Hương+&+gia+đình   → gọi "cô Hương và gia đình", xưng "chúng cháu"
 //   ?to=Bạn+Minh              → gọi "bạn Minh", xưng "chúng mình"
@@ -86,7 +86,7 @@
   // ---------- 3. Phân tích tên khách ----------
   // GIA ĐÌNH ("và gia đình", "& mx", "& family", "& bạn bè", "& ng dat"...)
   // → khách đi cùng người nhà: giữ nguyên tên hiển thị, xưng ngôi NHIEU.
-  // CẶP ĐÔI ("Anh A & Chị B") → xưng "vợ chồng em" / "chúng em".
+  // CẶP ĐÔI ("Anh A & Chị B") → xưng "chúng em".
   function parseGuestAppellation(rawName) {
     const clean = String(rawName || '').replace(/\s+/g, ' ').trim();
     if (!clean) return { ...DEFAULT_INFO };
@@ -135,7 +135,7 @@
         : (group === 'elder' || group === 'grand') ? 'chúng cháu'
         : 'chúng mình';
     } else if (coupleMatch) {
-      selfText = group === 'sibling' ? 'vợ chồng em'
+      selfText = group === 'sibling' ? 'chúng em'
         : (group === 'elder' || group === 'grand') ? 'chúng cháu'
         : 'chúng mình';
     } else {
@@ -147,7 +147,7 @@
     if (familyMatch) {
       displayText = clean;                       // "bác Tuấn và gia đình" giữ nguyên
     } else if (coupleMatch && group === 'sibling') {
-      displayText = `vợ chồng ${nameOnly}`;
+      displayText = `gia đình ${nameOnly}`;
     } else {
       displayText = clean;
     }

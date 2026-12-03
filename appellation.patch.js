@@ -8,15 +8,15 @@
 // rồi đổi toàn bộ cách xưng hô trong trang cho phù hợp.
 //
 // Ví dụ:
-//   ?to=bác Tuấn và gia đình  → gọi "bác Tuấn", tự xưng "chúng cháu"
-//   ?to=Anh+Khánh             → gọi "anh Khánh", xưng "em" / "chúng em"
-//   ?to=Chị+Lan               → gọi "chị Lan",  xưng "em" / "chúng em"
-//   ?to=Anh+Tuấn+&+Chị+Linh   → gọi "anh chị Tuấn & Chị Linh", xưng "vợ chồng em"
-//   ?to=Cô+Hương              → gọi "cô Hương", xưng "cháu" / "chúng cháu"
-//   ?to=Cô+Hương+&+gia+đình   → gọi "cô Hương và gia đình", xưng "chúng cháu"
-//   ?to=Bạn+Minh              → gọi "bạn Minh", xưng "mình" / "chúng mình"
-//   ?to=Em+Nam                → gọi "em Nam", xưng "chúng mình"
-//   (không có danh xưng)      → gọi "Quý khách", xưng "bạn/chúng mình"
+  //   ?to=bác Tuấn và gia đình  → gọi "bác Tuấn", tự xưng "chúng cháu"
+  //   ?to=Anh+Khánh             → gọi "anh Khánh", xưng "em" / "chúng em"
+  //   ?to=Chị+Lan               → gọi "chị Lan",  xưng "em" / "chúng em"
+  //   ?to=Anh+Tuấn+&+Chị+Linh   → gọi "anh chị Tuấn & Chị Linh", xưng "chúng em"
+  //   ?to=Cô+Hương              → gọi "cô Hương", xưng "cháu" / "chúng cháu"
+  //   ?to=Cô+Hương+&+gia+đình   → gọi "cô Hương và gia đình", xưng "chúng cháu"
+  //   ?to=Bạn+Minh              → gọi "bạn Minh", xưng "mình" / "chúng mình"
+  //   ?to=Em+Nam                → gọi "em Nam", xưng "chúng mình"
+  //   (không có danh xưng)      → gọi "Quý khách", xưng "bạn/chúng mình"
 
 (function initAppellation() {
   const H = window.__weddingHelpers;
@@ -127,18 +127,18 @@
     }
 
     // --- Cách TỰ XƯNG của Lan & Chung ---
-    let selfText;
-    if (familyMatch) {
-      selfText = group === 'sibling' ? 'chúng em'
-        : (group === 'elder' || group === 'grand') ? 'chúng cháu'
-          : 'chúng mình';
-    } else if (coupleMatch) {
-      selfText = group === 'sibling' ? 'chúng em'
-        : (group === 'elder' || group === 'grand') ? 'chúng cháu'
-          : 'chúng mình';
-    } else {
-      selfText = firstTitle.self;
-    }
+        let selfText;
+        if (familyMatch) {
+          selfText = group === 'sibling' ? 'chúng em'
+            : (group === 'elder' || group === 'grand') ? 'chúng cháu'
+            : 'chúng mình';
+        } else if (coupleMatch) {
+          selfText = group === 'sibling' ? 'chúng em'
+            : (group === 'elder' || group === 'grand') ? 'chúng cháu'
+            : 'chúng mình';
+        } else {
+          selfText = firstTitle.self;
+        }
 
     // --- Tên hiển thị ở các khối "Kính mời ..." ---
     let displayText;
